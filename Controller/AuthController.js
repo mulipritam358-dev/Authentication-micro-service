@@ -1,6 +1,7 @@
 const Application = require("../Model/ApplicationSchema");
 const User = require("../Model/userSchema");
-const bcrypt = require("bcryptjs");
+const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken");
 const handleCreateUser = async (req, res) => {
   try {
     const { applicationId, email, password } = req.body;
@@ -16,14 +17,13 @@ const handleCreateUser = async (req, res) => {
     const normaliseEmail = email.trim().toLowerCase();
     const application = await Application.findOne({
       applicationId,
-    //   isActive: true,
+      //   isActive: true,
     });
 
     const existingUser = await User.findOne({
       applicationId,
       email: normaliseEmail,
     });
-    console.log("Appl", existingUser, application);
     if (!application)
       return res
         .status(400)
@@ -33,24 +33,18 @@ const handleCreateUser = async (req, res) => {
       return res.status(400).json({ message: "Email already exist" });
 
     const hasppassword = await bcrypt.hash(password, 12);
-
-    console.log("hasppassword", hasppassword)
     const newuser = await User.create({
       applicationId,
       email,
-    //   email: normaliseEmail,
       password: hasppassword,
-      role: application.defaultRole
+      role: application.defaultRole,
     });
-
-
-    console.log("newUser", newuser)
 
     return res
       .status(201)
-      .message({ message: "User signup successfully", newuser });
+      .json({ message: "User signup successfully", user: newuser });
   } catch (error) {
-    console.log(error)
+    console.log(error);
     if (error.code === 11000) {
       return res.status(409).json({ message: "User already exist" });
     }
@@ -61,4 +55,71 @@ const handleCreateUser = async (req, res) => {
   }
 };
 
-module.exports = { handleCreateUser };
+const handleLogoin = async (req, res) => {
+  const email = typeof req.body.email === "string"
+      ? req.body.email.trim().toLowerCase()
+      : "";
+  const { password, applicationId } = req.body;
+  const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+  if (!emailRegex.test(email) || !password)
+    return res.status(400).json({ errorInfo: "Invalid Credentials" });
+
+  const JWT_SECRET = "Pass@222";
+
+  try {
+    const Existingapplication = await Application.findOne({
+      applicationId,
+      //   isActive: true,
+    });
+
+    if (!Existingapplication) {
+      return res.status(400).json({ message: "Application is not listed" });
+    }
+
+    const existingUser = await User.findOne({ email });
+    if (!existingUser) {
+      return res.status(401).json({ errorInfo: "Invalid Credentials" });
+    }
+
+    const isPasswordValid = await bcrypt.compare(
+      password,
+      existingUser.password,
+    );
+    if (!isPasswordValid) {
+      return res.status(401).json({ errorInfo: "Invalid Credentials" });
+    }
+
+    if (!JWT_SECRET) {
+      console.error("JWT_SECRET is not configured");
+      return res
+        .status(500)
+        .json({ error: "Authentication is not configured" });
+    }
+
+    const token = jwt.sign({ sub: existingUser._id.toString() }, JWT_SECRET, {
+      expiresIn: "8h",
+    });
+    res.cookie("uid", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+      maxAge: 8 * 60 * 60 * 1000,
+    });
+    return res.status(200).json({
+      message: "Login success",
+      token,
+      user: {
+        applicationId: applicationId,
+        id: existingUser._id.toString(),
+        email: existingUser.email,
+        role: existingUser.role,
+        mobileNumber: existingUser.mobileNumber,
+      },
+    });
+  } catch (err) {
+    console.error("Login failed:", err);
+    return res.status(500).json({ error: "Unable to log in" });
+  }
+};
+module.exports = { handleCreateUser, handleLogoin };

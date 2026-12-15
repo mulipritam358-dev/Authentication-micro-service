@@ -10,31 +10,27 @@ const userSchema = new mongoose.Schema(
       type: String,
       require: true,
       unique: true,
-      trim: true
+      trim: true,
     },
     password: {
       type: String,
       require: true,
     },
- 
+
     role: {
       type: String,
       enum: ["admin", "owner", "user"],
       default: "user",
-    }, 
-      isActive: {
-    type: Boolean,
-    default: true
-  }
-
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
   },
   { timestamps: true },
 );
 
-userSchema.index(
-    {applicationId: 1, email: 1}, 
-    {unique: true}
-)
+userSchema.index({ applicationId: 1, email: 1 }, { unique: true });
 const User = mongoose.model("User", userSchema);
 
 module.exports = User;
