@@ -204,11 +204,10 @@ const handleForgotPassword = async (req, res) => {
   try {
     // const { applicationId, useremail } = req.user;
 
-    const { applicationId, email, password } = req.body;
+    const { applicationId, password } = req.body;
 
     const user = await User.findOne({
       applicationId,
-      email,
     }).select("+password");
 
     const isPasswordValid = await bcrypt.compare(password, user.password);
@@ -237,7 +236,6 @@ const handleForgotPassword = async (req, res) => {
       {
         _id: user._id,
         applicationId,
-        email,
       },
       {
         $set: {

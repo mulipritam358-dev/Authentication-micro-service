@@ -37,8 +37,6 @@ const authenticateToken = async (req, res, next) => {
       return res.status(401).json({ error: "Invalid authentication token" });
     }
 
-    console.log("user", user)
-
     req.user = {
       id: user._id.toString(),
       applicationId: user.applicationId, 
