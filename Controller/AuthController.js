@@ -199,9 +199,70 @@ const handleDeleteUser = async (req, res) => {
     });
   }
 };
+
+const handleForgotPassword = async (req, res) => {
+  try {
+    // const { applicationId, useremail } = req.user;
+
+    const { applicationId, email, password } = req.body;
+
+    const user = await User.findOne({
+      applicationId,
+      email,
+    }).select("+password");
+
+    const isPasswordValid = await bcrypt.compare(password, user.password);
+
+    if (isPasswordValid) {
+      return res.status(400).json({ message: "Password should be different" });
+    }
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    if (
+      typeof password !== "string" ||
+      password.length < 8 ||
+      Buffer.byteLength(password, "utf8") > 72
+    ) {
+      return res.status(400).json({
+        message: "Invalid password format",
+      });
+    }
+
+    const hashPassword = await bcrypt.hash(password, 10);
+
+    const updateUser = await User.findOneAndUpdate(
+      {
+        _id: user._id,
+        applicationId,
+        email,
+      },
+      {
+        $set: {
+          password: hashPassword,
+        },
+      },
+      {
+        returnDocument: "after",
+        runValidators: true,
+      },
+    );
+
+    if (!updateUser) {
+      return res.status(400).json({ message: "User not found" });
+    }
+
+    return res.status(200).json({ message: "Password updated successfully" });
+  } catch (error) {
+    return res.status(500).json({ message: "Internal server error" });
+  }
+};
 module.exports = {
   handleCreateUser,
   handleLogoin,
   handleUpdateUser,
   handleDeleteUser,
+  handleForgotPassword
 };
