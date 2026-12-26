@@ -22,7 +22,6 @@ const authenticateToken = async (req, res, next) => {
   }
   const JWT_SECRET = "Pass@222";
   if (!JWT_SECRET) {
-    console.error("JWT_SECRET is not configured");
     return res.status(500).json({ error: "Authentication is not configured" });
   }
 

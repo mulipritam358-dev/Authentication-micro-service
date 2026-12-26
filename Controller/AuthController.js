@@ -17,7 +17,7 @@ const handleCreateUser = async (req, res) => {
     const normaliseEmail = email.trim().toLowerCase();
     const application = await Application.findOne({
       applicationId,
-      //   isActive: true,
+      isActive: true,
     });
 
     const existingUser = await User.findOne({
@@ -44,6 +44,7 @@ const handleCreateUser = async (req, res) => {
       .status(201)
       .json({ message: "User signup successfully", user: newuser });
   } catch (error) {
+    console.log("error", error);
     if (error.code === 11000) {
       return res.status(409).json({ message: "User already exist" });
     }
@@ -262,5 +263,5 @@ module.exports = {
   handleLogoin,
   handleUpdateUser,
   handleDeleteUser,
-  handleForgotPassword
+  handleForgotPassword,
 };
